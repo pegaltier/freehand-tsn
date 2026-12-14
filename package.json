@@ -1,0 +1,30 @@
+{
+  "name": "freehand-tsn",
+  "version": "0.1.0",
+  "description": "Freehand in TypeScript: an agent harness that leaves the decisions to the model, with a built-in terminal UI, compiled to a native executable with tsn.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "freehand": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/postbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec \"test/*.test.ts\"",
+    "start": "node src/cli.ts",
+    "build:native": "tsn build --release --strip src/cli.ts -o dist/freehand",
+    "start:native": "tsn run src/cli.ts --"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "typescript": "^7.0.2"
+  }
+}
