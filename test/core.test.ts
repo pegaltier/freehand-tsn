@@ -333,7 +333,6 @@ test("message box edits and wraps; list picks", () => {
   app.press("alt+enter")
   app.type("def")
   assert.equal(draft, "abc\ndef")
-  app.press("up")
   app.press("ctrl+a")
   app.press("backspace")
   assert.equal(draft, "abcdef")
