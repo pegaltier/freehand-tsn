@@ -10,7 +10,7 @@ A TypeScript 7 port of [microsoft/FreeHand](https://github.com/microsoft/FreeHan
 Install [tsn](https://github.com/typenoon/tsn#quick-start) (Linux x86_64 / arm64 or macOS Apple Silicon, plus `gcc` or `clang`), then:
 
 ```sh
-npm run build:native   # tsn build --release --strip src/cli.ts -o dist/freehand
+npm run build:native   # creates dist/ and compiles src/cli.ts to dist/freehand
 ./dist/freehand
 ```
 
