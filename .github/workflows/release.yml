@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, runner: ubuntu-24.04, tsn_os: linux, tsn_arch: x86_64 }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm, tsn_os: linux, tsn_arch: aarch64 }
+          - { name: macos-arm64, runner: macos-15, tsn_os: darwin, tsn_arch: aarch64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Install tsn
+        env:
+          TSN_VERSION: v0.4.1
+          TSN_OS: ${{ matrix.tsn_os }}
+          TSN_ARCH: ${{ matrix.tsn_arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="tsn-${TSN_OS}-${TSN_ARCH}.tar.gz"
+          base="https://github.com/typenoon/tsn/releases/download/${TSN_VERSION}"
+          cd "${RUNNER_TEMP}"
+          curl -fsSL "${base}/${asset}" -o "${asset}"
+          curl -fsSL "${base}/SHA256SUMS.txt" -o SHA256SUMS.txt
+          grep -E "[ *]${asset}$" SHA256SUMS.txt | shasum -a 256 -c -
+          mkdir -p "${RUNNER_TEMP}/tsn"
+          tar -xzf "${asset}" -C "${RUNNER_TEMP}/tsn" --strip-components=1
+          echo "${RUNNER_TEMP}/tsn/bin" >> "$GITHUB_PATH"
+          echo "TSN_HOME=${RUNNER_TEMP}/tsn" >> "$GITHUB_ENV"
+          echo "TSN_LIB=${RUNNER_TEMP}/tsn/lib" >> "$GITHUB_ENV"
+      - name: Build native binary
+        run: tsn build --release --strip src/cli.ts -o dist/freehand
+      - name: Rename binary
+        run: mv dist/freehand "freehand-${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freehand-${{ matrix.name }}
+          path: freehand-${{ matrix.name }}
+
+  release:
+    needs: [test, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        working-directory: artifacts
+        run: sha256sum freehand-* > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*
